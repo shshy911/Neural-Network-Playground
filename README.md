@@ -40,7 +40,10 @@ An interactive web application to design, train, and visualize neural networks i
 4. Model is trained on the dataset  
 5. Predictions are made over a grid  
 6. Decision boundary is rendered on the canvas  
-
-```bash
-git clone https://github.com/shshy911/Neural-Network-Playground.git
-cd Neural-Network-Playground
+---
+## How to use
+On the terminal:
+1.pip install fastapi 
+2.pip install uvicorn
+3.uvicorn app:app --reload
+Then open frontend.html in browser
