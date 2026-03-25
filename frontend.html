@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ANN Playground</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background-color: #0b1020;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      height: 100vh;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .box {
+      border: 1px solid #2a2f45;
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .builder h2 {
+      margin-top: 0;
+    }
+
+    .builder input,
+    .builder select {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0 20px 0;
+      border-radius: 8px;
+      border: none;
+      background: #1a2238;
+      color: white;
+    }
+
+    .builder button {
+      width: 100%;
+      padding: 12px;
+      background: #4a7cff;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .builder button:hover {
+      background: #3a6be0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <div class="box builder">
+      <h2>🧠 ANN Builder</h2>
+      <p>Design your model</p>
+
+      <label>Hidden Layers</label>
+      <input type="text" id="layer" placeholder="Enter nodes in each layer and output layer" />
+
+      <label>Hidden Activation</label>
+      <select id="hiddenact">
+        <option>relu</option>
+        <option>tanh</option>
+        <option>sigmoid</option>
+      </select>
+
+      <label>Output Activation</label>
+      <select id="outputact">
+        <option>sigmoid</option>
+        <option>softmax</option>
+      </select>
+
+      <button onclick="build()">Build Model</button>
+      <p id="status"></p>
+    </div>
+
+    <div class="box">
+        <h3>✨Neural Network Visual</h3>
+        <canvas id="canvas" width=350px height=300px style="border:1px solid black;"></canvas>
+    </div>
+
+    <div class="box">
+  <h3>📊 Dataset</h3>
+    <button onclick="getDataset('moons')">Make Moons 🌙</button>
+  <div>
+    <button onclick="getDataset('circles')">Make Circles 🔵</button>
+    </div>
+</div>
+
+    <div class="box">
+  <h3>📈 Data Visualization</h3>
+  <canvas id="dataCanvas" width="350" height="300" style="border:1px solid white;"></canvas>
+
+    <hr style="margin:20px 0; border-color:#2a2f45;" />
+
+<h3>🧠 Training</h3>
+
+<label>Epochs</label>
+<input id="epochs" type="number" value="100" />
+<button onclick="trainModel()">Train Model 🚀</button>
+<p id="Status"></p>
+  </div>
+  <script>
+    let globalX = [];
+    let globalY = [];
+  async function trainModel() {
+  const epoch = parseInt(document.getElementById("epochs").value);
+
+  const response = await fetch(`http://127.0.0.1:8000/train/${epoch}`, {
+    method: "POST"
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    document.getElementById("Status").innerText = data.detail;
+    return;
+  }
+
+  document.getElementById("Status").innerText = "Model trained!";
+
+  drawBoundary(data.xx, data.yy, data.Z);
+}
+const dataCanvas = document.getElementById("dataCanvas");
+const dctx = dataCanvas.getContext("2d");
+function drawBoundary(xx, yy, Z) {
+  const width = dataCanvas.width;
+  const height = dataCanvas.height;
+
+  dataCanvas.width = dataCanvas.width;
+
+  const xMin = xx[0][0];
+  const xMax = xx[0][xx[0].length - 1];
+  const yMin = yy[0][0];
+  const yMax = yy[yy.length - 1][0];
+
+  for (let i = 0; i < xx.length; i++) {
+    for (let j = 0; j < xx[0].length; j++) {
+
+      let val = Z[i][j];
+      if (Array.isArray(val)) val = val[0];
+
+      const x = ((xx[i][j] - xMin) / (xMax - xMin)) * width;
+      const y = height - ((yy[i][j] - yMin) / (yMax - yMin)) * height;
+
+      if (Math.abs(val - 0.5) < 0.02) {
+        dctx.fillStyle = "black";
+      } else {
+        dctx.fillStyle =
+          val > 0.5
+            ? "rgba(255, 0, 0, 0.3)"
+            : "rgba(0, 120, 255, 0.3)";
+      }
+
+      dctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  for (let i = 0; i < globalX.length; i++) {
+
+    const xVal = globalX[i][0];
+    const yVal = globalX[i][1];
+
+    const x = ((xVal - xMin) / (xMax - xMin)) * width;
+    const y = height - ((yVal - yMin) / (yMax - yMin)) * height;
+
+    dctx.beginPath();
+    dctx.arc(x, y, 4, 0, Math.PI * 2);
+    dctx.fillStyle = globalY[i] === 0 ? "#00e5ff" : "#ff1744";
+    dctx.fill();
+  }
+}
+    
+    async function getDataset(type){
+  const response = await fetch(`http://127.0.0.1:8000/dataset/${type}`);
+  const data = await response.json();
+
+  globalX = data.X;
+  globalY = data.y;
+
+  dctx.clearRect(0, 0, dataCanvas.width, dataCanvas.height);
+
+
+    }
+    async function build(){
+        const layers = document.getElementById("layer").value.split(",").map(x => parseInt(x.trim()));
+        const hidden = document.getElementById("hiddenact").value;
+        const output = document.getElementById("outputact").value;
+        const response = await fetch("http://127.0.0.1:8000/build", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      hidden_units: layers,
+      mlayer_activation: hidden,
+      olayer_activation: output
+    })
+  });
+   const data = await response.json()
+  if (!response.ok) {
+    document.getElementById("status").innerText = data.detail[0].msg;
+    return;
+  }
+   document.getElementById("status").innerText = data.message ;
+    ;
+   drawNetwork(layers)
+    };
+    
+    const canvas = document.getElementById("canvas");
+    const ctx= canvas.getContext("2d");
+ function drawNetwork(userLayers) {
+  const layers = [2, ...userLayers];
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const width = canvas.width;
+  const height = canvas.height;
+
+  const spacingX = width / (layers.length + 1);
+
+
+  for (let i = 0; i < layers.length - 1; i++) {
+    const n1 = layers[i];
+    const n2 = layers[i + 1];
+
+    const x1 = (i + 1) * spacingX;
+    const x2 = (i + 2) * spacingX;
+
+    for (let j = 0; j < n1; j++) {
+      const y1 = (j + 1) * (height / (n1 + 1));
+
+      for (let k = 0; k < n2; k++) {
+        const y2 = (k + 1) * (height / (n2 + 1));
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = "#555";
+        ctx.stroke();
+      }
+    }
+  }
+
+
+  for (let i = 0; i < layers.length; i++) {
+    const neurons = layers[i];
+    const x = (i + 1) * spacingX;
+
+    for (let j = 0; j < neurons; j++) {
+      const y = (j + 1) * (height / (neurons + 1));
+
+      ctx.beginPath();
+
+      if (i === 0) ctx.fillStyle = "#00d4ff";
+      else ctx.fillStyle = "#4a7cff";
+
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+
+
+  </script>
+</body>
+</html>
