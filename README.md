@@ -1,2 +1,46 @@
-# Neural-Network-Playground
-An interactive Neural Network Playground built using FastAPI and TensorFlow.   This project allows users to design neural network architectures, train them on datasets like Moons and Circles, and visualize decision boundaries in real time using HTML Canvas. 
+# 🧠 Neural Network Playground
+
+An interactive web application to design, train, and visualize neural networks in real time.
+
+---
+
+## 🚀 Features
+
+- 🧩 Build custom neural network architectures  
+  - Define layers (e.g. `8,8,1`)  
+  - Choose activation functions  
+
+- 📊 Generate datasets  
+  - Make Moons 🌙  
+  - Make Circles 🔵  
+
+- 🎯 Train models  
+  - Adjustable number of epochs  
+  - Model resets on each training run  
+
+- 📈 Visualize decision boundaries  
+  - Rendered using HTML Canvas  
+  - Dynamic updates after training  
+
+---
+
+## 🛠 Tech Stack
+
+- **Backend:** FastAPI  
+- **Machine Learning:** TensorFlow (Keras)  
+- **Frontend:** HTML, CSS, JavaScript (Canvas API)  
+
+---
+
+## 🧠 How It Works
+
+1. User defines the neural network architecture  
+2. Backend builds the model using TensorFlow  
+3. A dataset is generated (moons/circles)  
+4. Model is trained on the dataset  
+5. Predictions are made over a grid  
+6. Decision boundary is rendered on the canvas  
+
+```bash
+git clone https://github.com/shshy911/Neural-Network-Playground.git
+cd Neural-Network-Playground
